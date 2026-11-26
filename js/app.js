@@ -71,6 +71,28 @@
   const tt     = document.getElementById('tt');
   const vline  = document.getElementById('vline');
 
+  let pinnedJD = null;    // fecha fijada con click
+  let hoverJD  = null;    // fecha bajo el cursor
+
+  function defaultJD() {
+    const sJD = globalThis.Astro.toJD(document.getElementById('sd').value);
+    const eJD = globalThis.Astro.toJD(document.getElementById('ed').value);
+    if (!Number.isFinite(sJD) || !Number.isFinite(eJD)) return null;
+    const today = Date.now() / 86400000 + 2440587.5;
+    return Math.min(Math.max(today, sJD), eJD);
+  }
+
+  function updatePositions() {
+    const jd = pinnedJD ?? hoverJD ?? defaultJD();
+    if (jd === null) return;
+    UI.renderPositions(
+        Utils.positionsAt(jd, globalThis.Astro, Config.PLANETS),
+        Utils.fmtD(jd, true),
+        pinnedJD !== null,
+        Config
+    );
+  }
+
   /**
    * Positions the tooltip safely within the viewport.
    * @param {MouseEvent|TouchEvent} e - The event object.
