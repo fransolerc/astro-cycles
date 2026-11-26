@@ -79,16 +79,8 @@
   function positionTooltip(e, isTouch = false) {
     const state = stateManager.getState();
     const r  = cv.getBoundingClientRect();
-    let mx, my; // Coordinates relative to the canvas
-
-    if (isTouch) {
-      const touch = e.touches[0];
-      mx = touch.clientX - r.left;
-      my = touch.clientY - r.top;
-    } else {
-      mx = e.clientX - r.left;
-      my = e.clientY - r.top;
-    }
+    const pt = isTouch ? e.touches[0] : e;
+    const mx = pt.clientX - r.left;
 
     const canvasWidth = r.width;
 
@@ -161,8 +153,8 @@
     tt.style.display   = 'block';
 
     // Calculate tooltip position relative to the viewport
-    let viewportLeft = e.clientX + (isTouch ? 20 : 12);
-    let viewportTop = e.clientY + (isTouch ? -40 : -8);
+    let viewportLeft = pt.clientX + (isTouch ? 20 : 12);
+    let viewportTop  = pt.clientY + (isTouch ? -40 : -8);
 
     // Get tooltip dimensions (must be visible to get correct dimensions)
     const tooltipWidth = tt.offsetWidth;
