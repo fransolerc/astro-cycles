@@ -11,6 +11,12 @@
   const CanvasMgr = globalThis.CanvasManager;
   const Handlers  = globalThis.EventHandlers;
 
+  // localStorage can throw (blocked cookies, sandboxed iframes, private modes).
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* no persistence */ } }
+  };
+
   // --- STATE INITIALIZATION ---
   const stateManager = new globalThis.StateManager({
     aspEn: Object.fromEntries(Config.ASPECTS.map(a => [a.angle, a.en])),
@@ -31,20 +37,21 @@
     const state = stateManager.getState();
 
     UI.renderChips(
-      state.pairs,
-      Config,
-      id => Handlers.removePair(id, stateManager),
-      id => Handlers.togglePair(id, stateManager)
+        state.pairs,
+        Config,
+        id => Handlers.removePair(id, stateManager),
+        id => Handlers.togglePair(id, stateManager)
     );
 
     UI.renderAspBar(
-      state.aspEn,
-      Config,
-      angle => Handlers.toggleAspect(angle, stateManager),
-      (aspect, newScore) => Handlers.changeAspectScore(aspect, newScore, stateManager)
+        state.aspEn,
+        Config,
+        angle => Handlers.toggleAspect(angle, stateManager),
+        (aspect, newScore) => Handlers.changeAspectScore(aspect, newScore, stateManager)
     );
 
     drawChart();
+    updatePositions();
   }
 
   /**
@@ -65,15 +72,33 @@
     renderApp();
   });
 
-  // --- MOUSE TOOLTIP LOGIC ---
+  // --- CURSOR DATE / POSITIONS BAR ---
 
   const cv     = document.getElementById('cv');
   const tt     = document.getElementById('tt');
   const vline  = document.getElementById('vline');
 
-  let pinnedJD = null;    // fecha fijada con click
-  let hoverJD  = null;    // fecha bajo el cursor
+  let pinnedJD = null;    // date pinned with a click
+  let hoverJD  = null;    // date under the cursor
 
+  /**
+   * Julian Day for an x coordinate relative to the canvas.
+   * @param {number} mx - X relative to the canvas left edge.
+   * @param {number} width - Canvas width in CSS pixels.
+   * @returns {number|null} null if the date inputs are invalid.
+   */
+  function jdAtX(mx, width) {
+    const sJD = globalThis.Astro.toJD(document.getElementById('sd').value);
+    const eJD = globalThis.Astro.toJD(document.getElementById('ed').value);
+    if (!Number.isFinite(sJD) || !Number.isFinite(eJD)) return null;
+    const iw = width - Config.MARGIN_LEFT - Config.MARGIN_RIGHT;
+    return sJD + (mx - Config.MARGIN_LEFT) / iw * (eJD - sJD);
+  }
+
+  /**
+   * Date shown when nothing is pinned or hovered: today, clamped to the range.
+   * @returns {number|null}
+   */
   function defaultJD() {
     const sJD = globalThis.Astro.toJD(document.getElementById('sd').value);
     const eJD = globalThis.Astro.toJD(document.getElementById('ed').value);
@@ -82,6 +107,9 @@
     return Math.min(Math.max(today, sJD), eJD);
   }
 
+  /**
+   * Repaints the positions bar for the pinned, hovered or default date.
+   */
   function updatePositions() {
     const jd = pinnedJD ?? hoverJD ?? defaultJD();
     if (jd === null) return;
@@ -93,6 +121,8 @@
     );
   }
 
+  // --- MOUSE TOOLTIP LOGIC ---
+
   /**
    * Positions the tooltip safely within the viewport.
    * @param {MouseEvent|TouchEvent} e - The event object.
@@ -101,7 +131,7 @@
   function positionTooltip(e, isTouch = false) {
     const state = stateManager.getState();
     const r  = cv.getBoundingClientRect();
-    const pt = isTouch ? e.touches[0] : e;
+    const pt = isTouch ? e.touches[0] : e;   // TouchEvent has no clientX/clientY
     const mx = pt.clientX - r.left;
 
     const canvasWidth = r.width;
@@ -117,17 +147,22 @@
     vline.style.display = 'block';
     vline.style.left    = mx + 'px';
 
+    const hJD = jdAtX(mx, canvasWidth);
+    if (hJD === null) {
+      tt.style.display = 'none';
+      return;
+    }
+
+    // Positions do not depend on pairs, so update them before the pairData check
+    hoverJD = hJD;
+    updatePositions();
+
     // Only show tooltip if there's pairData
     if (!state.pairData.length) {
       tt.style.display = 'none';
       return;
     }
 
-    const sJD = globalThis.Astro.toJD(document.getElementById('sd').value);
-    const eJD = globalThis.Astro.toJD(document.getElementById('ed').value);
-    const iw  = canvasWidth - Config.MARGIN_LEFT - Config.MARGIN_RIGHT;
-
-    const hJD    = sJD + (mx - Config.MARGIN_LEFT) / iw * (eJD - sJD);
     const d      = new Date((hJD - 2440587.5) * 86400000);
     const padZero = n => String(n).padStart(2, '0');
     let html = `<div class="tt-date">${padZero(d.getUTCDate())}/${padZero(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}</div>`;
@@ -136,7 +171,7 @@
     state.pairData.filter(p => p.vis).forEach(pd => {
       if (!pd.pts?.length) return;
       const closestPoint = pd.pts.reduce((a, b) =>
-        Math.abs(b.jd - hJD) < Math.abs(a.jd - hJD) ? b : a
+          Math.abs(b.jd - hJD) < Math.abs(a.jd - hJD) ? b : a
       );
       const tag = pd.type === 'tn' ? '<span class="tt-tn">T→N</span> ' : '';
       html += `<div>${tag}<span style="color:${pd.col}">${Config.SYM[pd.p1]}${pd.p1}–${Config.SYM[pd.p2]}${pd.p2}${pd.type === 'tn' ? '(n)' : ''}</span> <span class="tt-angle">${closestPoint.a.toFixed(1)}°</span></div>`;
@@ -158,15 +193,15 @@
 
     // Index score
     if (state.cachedRaw) {
-      const smoothing    = parseInt(document.getElementById('sm-sl').value, 10) || 5;
+      const smoothing    = Number.parseInt(document.getElementById('sm-sl').value, 10) || 5;
       const scores       = Utils.smoothArr(state.cachedRaw, smoothing);
       if (scores.length) {
         const closestScore = scores.reduce((a, b) =>
-          Math.abs(b.jd - hJD) < Math.abs(a.jd - hJD) ? b : a
+            Math.abs(b.jd - hJD) < Math.abs(a.jd - hJD) ? b : a
         );
         const col = closestScore.v > Config.SCORE_THRESHOLD_POS
-          ? '#34d399'
-          : (closestScore.v < Config.SCORE_THRESHOLD_NEG ? '#f87171' : '#fcd34d');
+            ? '#34d399'
+            : (closestScore.v < Config.SCORE_THRESHOLD_NEG ? '#f87171' : '#fcd34d');
         html += `<div class="tt-index">Index: <span style="color:${col}">${closestScore.v.toFixed(2)}</span></div>`;
       }
     }
@@ -179,29 +214,29 @@
     let viewportTop  = pt.clientY + (isTouch ? -40 : -8);
 
     // Get tooltip dimensions (must be visible to get correct dimensions)
-    const tooltipWidth = tt.offsetWidth;
+    const tooltipWidth  = tt.offsetWidth;
     const tooltipHeight = tt.offsetHeight;
 
     // Adjust if tooltip goes off right edge of the viewport
     if (viewportLeft + tooltipWidth > window.innerWidth) {
-      viewportLeft = e.clientX - tooltipWidth - (isTouch ? 20 : 12); // Position to the left of cursor
+      viewportLeft = pt.clientX - tooltipWidth - (isTouch ? 20 : 12); // Position to the left of cursor
     }
     // Adjust if tooltip goes off left edge of the viewport
     if (viewportLeft < 0) {
-        viewportLeft = e.clientX + (isTouch ? 20 : 12); // Fallback to right if it goes off left
+      viewportLeft = pt.clientX + (isTouch ? 20 : 12); // Fallback to right if it goes off left
     }
 
     // Adjust if tooltip goes off bottom edge of the viewport
     if (viewportTop + tooltipHeight > window.innerHeight) {
-      viewportTop = e.clientY - tooltipHeight - (isTouch ? -40 : -8); // Position above cursor
+      viewportTop = pt.clientY - tooltipHeight - (isTouch ? -40 : -8); // Position above cursor
     }
     // Adjust if tooltip goes off top edge of the viewport
     if (viewportTop < 0) {
-        viewportTop = e.clientY + (isTouch ? -40 : -8); // Fallback to below if it goes off top
+      viewportTop = pt.clientY + (isTouch ? -40 : -8); // Fallback to below if it goes off top
     }
 
     tt.style.left = viewportLeft + 'px';
-    tt.style.top = viewportTop + 'px';
+    tt.style.top  = viewportTop + 'px';
   }
 
   if (cv && tt && vline) {
@@ -214,10 +249,29 @@
     cv.addEventListener('mouseleave', () => {
       tt.style.display    = 'none';
       vline.style.display = 'none';
+      hoverJD = null;
+      updatePositions();
+    });
+
+    // Click pins the date shown in the positions bar; another click releases it.
+    // A tap on touch screens also fires click, so this works on mobile too.
+    cv.addEventListener('click', e => {
+      if (pinnedJD !== null) {
+        pinnedJD = null;
+        updatePositions();
+        return;
+      }
+      const r  = cv.getBoundingClientRect();
+      const mx = e.clientX - r.left;
+      if (mx < Config.MARGIN_LEFT || mx > r.width - Config.MARGIN_RIGHT) return;
+      const jd = jdAtX(mx, r.width);
+      if (jd === null) return;
+      pinnedJD = jd;
+      updatePositions();
     });
 
     // Touch support for mobile - Removed e.preventDefault() to allow page scroll
-    cv.addEventListener('touchstart', e => {
+    cv.addEventListener('touchstart', () => {
       vline.style.display = 'block';
     }, { passive: true });
 
@@ -226,6 +280,8 @@
     cv.addEventListener('touchend', () => {
       tt.style.display    = 'none';
       vline.style.display = 'none';
+      hoverJD = null;
+      updatePositions();
     }, { passive: true });
   }
 
@@ -244,6 +300,9 @@
 
   ['sd', 'ed'].forEach(id => {
     document.getElementById(id).addEventListener('change', () => {
+      // A pinned date may fall outside the new range
+      pinnedJD = null;
+      updatePositions();
       Handlers.runCalc(stateManager);
     });
   });
@@ -290,12 +349,12 @@
   const obPanel = document.getElementById('ob-panel');
   const obDismiss = document.getElementById('ob-dismiss');
   if (obPanel) {
-    if (localStorage.getItem('ob-dismissed')) {
+    if (store.get('ob-dismissed')) {
       obPanel.classList.add('ob-hidden');
     }
     obDismiss.addEventListener('click', () => {
       obPanel.classList.add('ob-hidden');
-      localStorage.setItem('ob-dismissed', '1');
+      store.set('ob-dismissed', '1');
     });
   }
   renderApp();
