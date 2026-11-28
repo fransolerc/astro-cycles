@@ -5,11 +5,12 @@
 
 (function() {
   // --- MODULE INITIALIZATION ---
-  const Config    = globalThis.AstroCfg;
-  const Utils     = globalThis.AstroUtils;
-  const UI        = globalThis.UIManager;
-  const CanvasMgr = globalThis.CanvasManager;
-  const Handlers  = globalThis.EventHandlers;
+  const Config      = globalThis.AstroCfg;
+  const Utils       = globalThis.AstroUtils;
+  const UI          = globalThis.UIManager;
+  const CanvasMgr   = globalThis.CanvasManager;
+  const Handlers    = globalThis.EventHandlers;
+  const CursorState = globalThis.CursorState;
 
   // localStorage can throw (blocked cookies, sandboxed iframes, private modes).
   const store = {
@@ -78,8 +79,19 @@
   const tt     = document.getElementById('tt');
   const vline  = document.getElementById('vline');
 
-  let pinnedJD = null;    // date pinned with a click
-  let hoverJD  = null;    // date under the cursor
+  const cursor = new CursorState();
+
+  /**
+   * Current date range from the inputs.
+   * @returns {{sJD: number, eJD: number}} NaN fields if the inputs are invalid.
+   */
+  function dateRange() {
+    const Astro = globalThis.Astro;
+    return {
+      sJD: Astro.toJD(document.getElementById('sd').value),
+      eJD: Astro.toJD(document.getElementById('ed').value)
+    };
+  }
 
   /**
    * Julian Day for an x coordinate relative to the canvas.
@@ -88,35 +100,21 @@
    * @returns {number|null} null if the date inputs are invalid.
    */
   function jdAtX(mx, width) {
-    const sJD = globalThis.Astro.toJD(document.getElementById('sd').value);
-    const eJD = globalThis.Astro.toJD(document.getElementById('ed').value);
-    if (!Number.isFinite(sJD) || !Number.isFinite(eJD)) return null;
-    const iw = width - Config.MARGIN_LEFT - Config.MARGIN_RIGHT;
-    return sJD + (mx - Config.MARGIN_LEFT) / iw * (eJD - sJD);
-  }
-
-  /**
-   * Date shown when nothing is pinned or hovered: today, clamped to the range.
-   * @returns {number|null}
-   */
-  function defaultJD() {
-    const sJD = globalThis.Astro.toJD(document.getElementById('sd').value);
-    const eJD = globalThis.Astro.toJD(document.getElementById('ed').value);
-    if (!Number.isFinite(sJD) || !Number.isFinite(eJD)) return null;
-    const today = Date.now() / 86400000 + 2440587.5;
-    return Math.min(Math.max(today, sJD), eJD);
+    const { sJD, eJD } = dateRange();
+    return CursorState.jdAtX(mx, width, sJD, eJD, Config.MARGIN_LEFT, Config.MARGIN_RIGHT);
   }
 
   /**
    * Repaints the positions bar for the pinned, hovered or default date.
    */
   function updatePositions() {
-    const jd = pinnedJD ?? hoverJD ?? defaultJD();
+    const { sJD, eJD } = dateRange();
+    const jd = cursor.current(CursorState.defaultJD(sJD, eJD));
     if (jd === null) return;
     UI.renderPositions(
         Utils.positionsAt(jd, globalThis.Astro, Config.PLANETS),
         Utils.fmtD(jd, true),
-        pinnedJD !== null,
+        cursor.pinned,
         Config
     );
   }
@@ -165,7 +163,7 @@
     }
 
     // Positions do not depend on pairs, so update them before the pairData check
-    hoverJD = hJD;
+    cursor.setHover(hJD);
     updatePositions();
 
     // Only show tooltip if there's pairData
@@ -256,24 +254,17 @@
     cv.addEventListener('mouseleave', () => {
       tt.style.display    = 'none';
       vline.style.display = 'none';
-      hoverJD = null;
+      cursor.clearHover();
       updatePositions();
     });
 
     // Click pins the date shown in the positions bar; another click releases it.
     // A tap on touch screens also fires click, so this works on mobile too.
     cv.addEventListener('click', e => {
-      if (pinnedJD !== null) {
-        pinnedJD = null;
-        updatePositions();
-        return;
-      }
       const r  = cv.getBoundingClientRect();
       const mx = e.clientX - r.left;
-      if (mx < Config.MARGIN_LEFT || mx > r.width - Config.MARGIN_RIGHT) return;
-      const jd = jdAtX(mx, r.width);
-      if (jd === null) return;
-      pinnedJD = jd;
+      const inPlot = mx >= Config.MARGIN_LEFT && mx <= r.width - Config.MARGIN_RIGHT;
+      cursor.toggle(inPlot ? jdAtX(mx, r.width) : null);
       updatePositions();
     });
 
@@ -287,7 +278,7 @@
     cv.addEventListener('touchend', () => {
       tt.style.display    = 'none';
       vline.style.display = 'none';
-      hoverJD = null;
+      cursor.clearHover();
       updatePositions();
     }, { passive: true });
   }
@@ -308,7 +299,7 @@
   ['sd', 'ed'].forEach(id => {
     document.getElementById(id).addEventListener('change', () => {
       // A pinned date may fall outside the new range
-      pinnedJD = null;
+      cursor.clearPin();
       updatePositions();
       Handlers.runCalc(stateManager);
     });
