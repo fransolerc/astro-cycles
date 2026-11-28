@@ -17,11 +17,11 @@ globalThis.CanvasManager = {
   _timelinePlanets(pairData, planetOrder) {
     const seen = new Set();
     pairData
-      .filter(p => p.vis)
-      .forEach(p => {
-        seen.add(p.p1);
-        if (p.type === 'tt') seen.add(p.p2);
-      });
+        .filter(p => p.vis)
+        .forEach(p => {
+          seen.add(p.p1);
+          if (p.type === 'tt') seen.add(p.p2);
+        });
     return planetOrder.filter(pl => seen.has(pl));
   },
 
@@ -30,24 +30,33 @@ globalThis.CanvasManager = {
    * Accepts the stateManager to compute dynamic timeline height.
    *
    * @param {Object} stateManager - Application state manager.
-   * @returns {Object|null} Canvas setup data or null if canvas not found.
+   * @returns {Object|null} Canvas setup data, or null if the canvas is missing
+   *   or the date range is invalid or inverted (the last good frame is kept).
    */
   setupCanvas(stateManager) {
     const cv   = document.getElementById('cv');
     const wrap = document.getElementById('cwrap');
     if (!cv || !wrap) return null;
 
+    // Validate the range before touching the canvas: an invalid or inverted
+    // range would otherwise draw with a zero or negative span. The status bar
+    // already reports the error; here we just keep the last good frame.
+    const sJD       = globalThis.Astro.toJD(document.getElementById('sd').value);
+    const eJD       = globalThis.Astro.toJD(document.getElementById('ed').value);
+    const totalDays = eJD - sJD;
+    if (!Number.isFinite(totalDays) || totalDays <= 0) return null;
+
     const Config       = globalThis.AstroCfg;
     const currentState = stateManager ? stateManager.getState() : { pairData: [], pairs: [] };
 
     // Visible planets for the timeline
     const timelinePlanets = this._timelinePlanets(
-      currentState.pairData,
-      Config.PLANETS
+        currentState.pairData,
+        Config.PLANETS
     );
     const timelineH = timelinePlanets.length > 0
-      ? timelinePlanets.length * Config.TIMELINE_ROW_H + Config.GAP
-      : 0;
+        ? timelinePlanets.length * Config.TIMELINE_ROW_H + Config.GAP
+        : 0;
 
     // Use wrap width but ensure a minimum for mobile readability and to match CSS
     let currentCW = wrap.clientWidth || 700;
@@ -72,10 +81,6 @@ globalThis.CanvasManager = {
     const ih   = mainH - Config.MARGIN_TOP;
     const mode = Number.parseInt(document.getElementById('mode-sel').value, 10) || 180;
     const maxY = mode === 360 ? 360 : 180;
-
-    const sJD       = globalThis.Astro.toJD(document.getElementById('sd').value);
-    const eJD       = globalThis.Astro.toJD(document.getElementById('ed').value);
-    const totalDays = eJD - sJD;
 
     const xj = jd => Config.MARGIN_LEFT + (jd - sJD) / totalDays * iw;
     const yd = d  => Config.MARGIN_TOP  + ih - (d / maxY) * ih;
@@ -121,10 +126,10 @@ globalThis.CanvasManager = {
     } = canvasData;
 
     this.drawChartElements(
-      rc, sJD, eJD, totalDays, mode, maxY,
-      tlTop, timelinePlanets,
-      sTop, sMid, sBot,
-      stateManager
+        rc, sJD, eJD, totalDays, mode, maxY,
+        tlTop, timelinePlanets,
+        sTop, sMid, sBot,
+        stateManager
     );
     this.drawTodayLine(rc, sJD, eJD, sBot);
   },
@@ -134,10 +139,10 @@ globalThis.CanvasManager = {
    * @private
    */
   drawChartElements(
-    rc, sJD, eJD, totalDays, mode, maxY,
-    tlTop, timelinePlanets,
-    sTop, sMid, sBot,
-    stateManager
+      rc, sJD, eJD, totalDays, mode, maxY,
+      tlTop, timelinePlanets,
+      sTop, sMid, sBot,
+      stateManager
   ) {
     const { ctx }  = rc;
     const Config   = globalThis.AstroCfg;
@@ -147,9 +152,9 @@ globalThis.CanvasManager = {
 
     ctx.fillStyle = '#14141e';
     ctx.fillRect(
-      0, 0,
-      rc.W,
-      rc.MARGIN_TOP + rc.ih + Config.GAP +
+        0, 0,
+        rc.W,
+        rc.MARGIN_TOP + rc.ih + Config.GAP +
         timelinePlanets.length * Config.TIMELINE_ROW_H +
         (timelinePlanets.length > 0 ? Config.GAP : 0) +
         Config.SCORE_H + Config.MARGIN_BOTTOM
@@ -169,7 +174,7 @@ globalThis.CanvasManager = {
 
     const currentState = state.getState();
     const actAsps = Config.ASPECTS.filter(
-      a => currentState.aspEn[a.angle] && (mode === 360 || a.angle <= 180)
+        a => currentState.aspEn[a.angle] && (mode === 360 || a.angle <= 180)
     );
     Renderer.drawAspectLines(rc, actAsps, maxY);
     Renderer.drawCycles(rc, currentState.pairData, mode, actAsps, maxY, Config);
@@ -181,13 +186,13 @@ globalThis.CanvasManager = {
     // ── Sign Timeline ────────────────────────────────────────────────────────
     if (timelinePlanets.length > 0) {
       Renderer.drawSignTimeline(
-        rc,
-        timelinePlanets,
-        sJD, eJD,
-        tlTop,
-        Config,
-        globalThis.Astro,
-        Utils
+          rc,
+          timelinePlanets,
+          sJD, eJD,
+          tlTop,
+          Config,
+          globalThis.Astro,
+          Utils
       );
     }
 
@@ -198,7 +203,7 @@ globalThis.CanvasManager = {
         const Calculator = globalThis.AstroCalculator;
         const Astro      = globalThis.Astro;
         const calculatedRaw = Calculator.calcRawScores(
-          sJD, eJD, currentState.pairData, currentState.aspEn, orb, Astro, Config.ASPECTS
+            sJD, eJD, currentState.pairData, currentState.aspEn, orb, Astro, Config.ASPECTS
         );
         // Silent: this is a memoised value, and an event from inside a render
         // would re-enter the render and draw the whole chart twice.

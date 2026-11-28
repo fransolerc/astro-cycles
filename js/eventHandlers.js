@@ -118,6 +118,12 @@ globalThis.EventHandlers = {
     const startDate = new Date(sDate);
     const endDate = new Date(eDate);
 
+    // Every comparison with NaN is false, so an unparseable date (e.g. a
+    // 6-digit year) would otherwise slip through all the checks below.
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) {
+      return { valid: false, error: 'Invalid date' };
+    }
+
     if (endDate <= startDate) {
       return { valid: false, error: 'End date must be after start date' };
     }

@@ -209,6 +209,16 @@ describe('EventHandlers.validateInputs: validez del motor', () => {
         rangeDom('2060-01-01', '2050-01-01');
         expect(EventHandlers.validateInputs().valid).toBe(false);
     });
+
+    it('rechaza fechas que no se pueden interpretar', () => {
+        rangeDom('abc', '2027-01-01');
+        expect(EventHandlers.validateInputs()).toEqual({ valid: false, error: 'Invalid date' });
+    });
+
+    it('rechaza un año de más de cuatro dígitos', () => {
+        rangeDom('2026-01-01', '275760-01-01');
+        expect(EventHandlers.validateInputs().valid).toBe(false);
+    });
 });
 
 describe('EventHandlers.runCalc', () => {
@@ -284,6 +294,15 @@ describe('EventHandlers.runCalc', () => {
         EventHandlers.runCalc(sm);
         vi.advanceTimersByTime(10);
         expect(stat()).not.toContain('REDUCED ACCURACY');
+    });
+
+    it('con una fecha ilegible muestra el error y no calcula', () => {
+        rangeDom('abc', '2027-01-01');
+        const sm = makeState();
+        EventHandlers.runCalc(sm);
+        expect(stat()).toBe('Invalid date');
+        vi.advanceTimersByTime(10);
+        expect(sm.getState().pairData).toEqual([]);
     });
 });
 

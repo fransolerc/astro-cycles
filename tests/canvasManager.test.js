@@ -85,4 +85,9 @@ describe('CanvasManager.drawChart', () => {
         expect(calc).toHaveBeenCalledTimes(1);
         expect(score).toHaveBeenCalledTimes(2);
     });
+
+    it('con un rango invertido no redibuja ni cambia el canvas', () => {
+        document.getElementById('ed').value = '2025-01-01'; // anterior al inicio
+        expect(CanvasManager.setupCanvas(makeState())).toBeNull();
+    });
 });
