@@ -121,6 +121,17 @@
     );
   }
 
+  // Smoothing is O(n × window); memoise it on the identity of cachedRaw and
+  // the window, so the tooltip does not redo it on every mousemove.
+  let smoothCache = { raw: null, w: null, scores: null };
+
+  function smoothedScores(raw, w) {
+    if (smoothCache.raw !== raw || smoothCache.w !== w) {
+      smoothCache = { raw, w, scores: Utils.smoothArr(raw, w) };
+    }
+    return smoothCache.scores;
+  }
+
   // --- MOUSE TOOLTIP LOGIC ---
 
   /**
@@ -170,9 +181,7 @@
     // Pair angle lines
     state.pairData.filter(p => p.vis).forEach(pd => {
       if (!pd.pts?.length) return;
-      const closestPoint = pd.pts.reduce((a, b) =>
-          Math.abs(b.jd - hJD) < Math.abs(a.jd - hJD) ? b : a
-      );
+      const closestPoint = Utils.nearestByJD(pd.pts, hJD);
       const tag = pd.type === 'tn' ? '<span class="tt-tn">T→N</span> ' : '';
       html += `<div>${tag}<span style="color:${pd.col}">${Config.SYM[pd.p1]}${pd.p1}–${Config.SYM[pd.p2]}${pd.p2}${pd.type === 'tn' ? '(n)' : ''}</span> <span class="tt-angle">${closestPoint.a.toFixed(1)}°</span></div>`;
     });
@@ -194,11 +203,9 @@
     // Index score
     if (state.cachedRaw) {
       const smoothing    = Number.parseInt(document.getElementById('sm-sl').value, 10) || 5;
-      const scores       = Utils.smoothArr(state.cachedRaw, smoothing);
+      const scores       = smoothedScores(state.cachedRaw, smoothing);
       if (scores.length) {
-        const closestScore = scores.reduce((a, b) =>
-            Math.abs(b.jd - hJD) < Math.abs(a.jd - hJD) ? b : a
-        );
+        const closestScore = Utils.nearestByJD(scores, hJD);
         const col = closestScore.v > Config.SCORE_THRESHOLD_POS
             ? '#34d399'
             : (closestScore.v < Config.SCORE_THRESHOLD_NEG ? '#f87171' : '#fcd34d');

@@ -79,4 +79,25 @@ describe('AstroUtils', () => {
       expect(AstroUtils.aspectTargets(90)).toEqual([90, 270]);
     });
   });
+
+  describe('nearestByJD', () => {
+    const series = Array.from({ length: 500 }, (_, i) => ({ jd: 2451545 + i * 0.4, v: i }));
+    const linear = (arr, jd) => arr.reduce((a, b) => Math.abs(b.jd - jd) < Math.abs(a.jd - jd) ? b : a);
+
+    it('coincide con la búsqueda lineal', () => {
+      for (let k = 0; k < 200; k++) {
+        const jd = 2451545 + k * 0.9731;
+        expect(AstroUtils.nearestByJD(series, jd).v).toBe(linear(series, jd).v);
+      }
+    });
+
+    it('se queda en los extremos fuera de rango', () => {
+      expect(AstroUtils.nearestByJD(series, 0).v).toBe(0);
+      expect(AstroUtils.nearestByJD(series, 1e9).v).toBe(499);
+    });
+
+    it('con un solo punto lo devuelve', () => {
+      expect(AstroUtils.nearestByJD([{ jd: 5, v: 1 }], 99).v).toBe(1);
+    });
+  });
 });

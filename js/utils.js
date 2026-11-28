@@ -81,6 +81,24 @@ globalThis.AstroUtils = {
   },
 
   /**
+   * Closest point of a uniformly sampled series ({jd, ...}) to a Julian Day.
+   * O(1): derives the index from the step instead of scanning the array.
+   * Requires a constant step between points, as in the series produced by
+   * AstroCalculator (calcSeriesTT, calcSeriesTN, calcRawScores).
+   * @param {Array<{jd: number}>} arr - Series with constant step.
+   * @param {number} jd - Target Julian Day.
+   * @returns {{jd: number}|undefined} The nearest point, clamped to the ends;
+   *   undefined for an empty series.
+   */
+  nearestByJD: (arr, jd) => {
+    const n = arr.length;
+    if (n < 2) return arr[0];
+    const step = (arr[n - 1].jd - arr[0].jd) / (n - 1);
+    const i = Math.round((jd - arr[0].jd) / step);
+    return arr[Math.min(n - 1, Math.max(0, i))];
+  },
+
+  /**
    * Distribute labels vertically to prevent overlap.
    * @param {Array<Object>} candidates - Label objects with x coordinate.
    * @returns {Array<Object>} Label objects with assigned row index.
