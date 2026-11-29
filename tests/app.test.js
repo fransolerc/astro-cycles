@@ -54,12 +54,22 @@ const touch = (cv, type, clientX, clientY = 100) => {
 const posDate = () => document.querySelector('.pos-date');
 const posHint = () => document.querySelector('.pos-hint');
 
+// app.js registra listeners en window (resize) en cada arranque. window sobrevive
+// a los tests, así que se retiran al acabar o se acumulan y saltan todos a la vez.
+const windowListeners = [];
+
 beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
+    const add = window.addEventListener;
+    vi.spyOn(window, 'addEventListener').mockImplementation(function (type, fn, opts) {
+        if (type === 'resize') windowListeners.push([type, fn, opts]);
+        return add.call(this, type, fn, opts);
+    });
 });
 
 afterEach(() => {
+    windowListeners.splice(0).forEach(([type, fn, opts]) => window.removeEventListener(type, fn, opts));
     vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
