@@ -54,7 +54,7 @@
     <option value="180" selected>0–180°</option>
     <option value="360">0–360°</option>
   </select>
-  <button class="btn btn-calcular">Calculate Cycles</button>
+  <button class="btn btn-calcular" id="btn-calc">Calculate Cycles</button>
 </div>
 
 <!-- PAIR ADD BAR -->
@@ -62,13 +62,13 @@
   <span class="label-tt">T–T</span>
   <label for="np1">P1</label><select id="np1"></select>
   <label for="np2">P2</label><select id="np2"></select>
-  <button class="btn2">Add Transit-Transit</button>
-  <button class="btn2 btn-externos">Add 10 Outer</button>
+  <button class="btn2" id="btn-add-tt">Add Transit-Transit</button>
+  <button class="btn2 btn-externos" id="btn-add-outer">Add 10 Outer</button>
   <span class="label-sep">|</span>
   <span class="label-tn">T–N</span>
   <label for="tp1">TRANSIT</label><select id="tp1"></select>
   <label for="tp2">NATAL</label><select id="tp2"></select>
-  <button class="btn3">Add Transit-Natal</button>
+  <button class="btn3" id="btn-add-tn">Add Transit-Natal</button>
 </div>
 
 <!-- NATAL DATA BAR -->
@@ -76,7 +76,7 @@
   <span class="natal-title">⬟ NATAL:</span>
   <label for="nb-date">DATE</label><input type="date" id="nb-date" value="1980-06-15">
   <label for="nb-time" title="Universal Time. Spain: local time minus 1 h (winter) or 2 h (summer)">TIME (UT)</label><input type="time" id="nb-time" value="12:00" title="Universal Time. Spain: local time minus 1 h (winter) or 2 h (summer)">
-  <button class="btn3">Calculate Natal</button>
+  <button class="btn3" id="btn-calc-natal">Calculate Natal</button>
   <div class="natal-tag" id="natal-tag">No natal data calculated</div>
 </div>
 
