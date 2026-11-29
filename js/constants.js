@@ -44,7 +44,9 @@
 
 /** @type {AstroConfig} */
 globalThis.AstroCfg = {
-  SIGNS: ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'],
+  // U+FE0E requests text presentation. Without it ♈–♓ render as color emoji on
+  // Linux and Apple systems, ignoring fillStyle and the CSS color.
+  SIGNS: ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓'].map(s => s + '\uFE0E'),
   PLANETS: ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'],
   SYM: {
     Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂',
