@@ -6,7 +6,7 @@
 /**
  * @typedef {Object} Aspect
  * @property {number} angle - The angle in degrees (0, 90, 180, etc.).
- * @property {string} name - Short display name.
+ * @property {string} name - Display name (also used for accessible labels).
  * @property {string} sym - Astrological symbol glyph.
  * @property {string} col - Hex color for rendering.
  * @property {boolean} en - Default enabled state.
@@ -24,6 +24,7 @@
  * @property {string[]} NATAL_COLORS - Colors for transit-natal cycles.
  * @property {Aspect[]} ASPECTS - List of astrological aspects.
  * @property {Record<string, string>} TEXTS - UI string constants for localization/accessibility.
+ * @property {string} CANVAS_FONT_FAMILY - Font stack for all canvas text (same as the CSS --font).
  * @property {number} MARGIN_LEFT
  * @property {number} MARGIN_RIGHT
  * @property {number} MARGIN_TOP
@@ -53,14 +54,14 @@ globalThis.AstroCfg = {
   PAIR_COLORS: ['#fb923c', '#fbbf24', '#67e8f9', '#818cf8', '#e879f9', '#34d399', '#f87171', '#c084fc', '#60a5fa', '#f472b6', '#a3e635', '#ff6090'],
   NATAL_COLORS: ['#d08af0', '#a06ad0', '#c060e0', '#e090ff', '#9050c0', '#b070e0', '#f0a0ff', '#8040b0'],
   ASPECTS: [
-    { angle: 0,   name: 'Cnj',     sym: '☌', col: '#fcd34d', en: true,  score: 0,    w: 1 },
-    { angle: 30,  name: 'Semi',    sym: '⚺', col: '#666666', en: false, score: 0.3,  w: 0.4 },
-    { angle: 45,  name: 'Octile', sym: '∠', col: '#888888', en: false, score: -0.4, w: 0.4 },
-    { angle: 60,  name: 'Sex',     sym: '⚹', col: '#34d399', en: true,  score: 1,    w: 0.8 },
-    { angle: 90,  name: 'Cua',     sym: '□', col: '#f87171', en: true,  score: -1,   w: 1 },
-    { angle: 120, name: 'Tri',     sym: '△', col: '#60a5fa', en: true,  score: 1,    w: 1.2 },
-    { angle: 150, name: 'Qui',     sym: '⚻', col: '#fb923c', en: false, score: -0.5, w: 0.5 },
-    { angle: 180, name: 'Opo',     sym: '☍', col: '#c084fc', en: true,  score: -1,   w: 1 },
+    { angle: 0,   name: 'Conjunction', sym: '☌', col: '#fcd34d', en: true,  score: 0,    w: 1 },
+    { angle: 30,  name: 'Semisextile', sym: '⚺', col: '#9a9a9a', en: false, score: 0.3,  w: 0.4 },
+    { angle: 45,  name: 'Semisquare',  sym: '∠', col: '#b4b4b4', en: false, score: -0.4, w: 0.4 },
+    { angle: 60,  name: 'Sextile',     sym: '⚹', col: '#34d399', en: true,  score: 1,    w: 0.8 },
+    { angle: 90,  name: 'Square',      sym: '□', col: '#f87171', en: true,  score: -1,   w: 1 },
+    { angle: 120, name: 'Trine',       sym: '△', col: '#60a5fa', en: true,  score: 1,    w: 1.2 },
+    { angle: 150, name: 'Quincunx',    sym: '⚻', col: '#fb923c', en: false, score: -0.5, w: 0.5 },
+    { angle: 180, name: 'Opposition',  sym: '☍', col: '#c084fc', en: true,  score: -1,   w: 1 },
   ],
   TEXTS: {
     PAIRS: 'PAIRS:',
@@ -80,6 +81,8 @@ globalThis.AstroCfg = {
     POS_HINT_PINNED: 'click chart to unpin',
     ENGINE_TAG: 'JPL ELEMENTS',
   },
+  // Same stack as the CSS --font; Inter was never loaded, so it is not listed.
+  CANVAS_FONT_FAMILY: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif",
   MARGIN_LEFT: 48,
   MARGIN_RIGHT: 8,
   MARGIN_TOP: 10,

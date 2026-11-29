@@ -1,8 +1,81 @@
+/** Canvas font shorthand from the shared stack (see AstroUtils.canvasFont). */
+const font = (px, bold) => globalThis.AstroUtils.canvasFont(px, bold);
+
+// Sign segments depend only on (engine, planet, range), not on pairs or
+// aspects, yet every redraw (toggle, slider, resize) used to rebuild them by
+// walking the whole range. Keyed by engine so a different engine never reuses
+// another one's results; bounded so changing the range does not grow it forever.
+const signSegmentsCache = new WeakMap();
+const SIGN_SEGMENTS_CACHE_MAX = 64;
+
+/**
+ * Contiguous stretches of one zodiac sign for a planet over a range.
+ * Cached: repeated calls with the same engine, planet and range are free.
+ * The returned array is shared, so callers must not mutate it.
+ * @param {string} planet - Planet name.
+ * @param {number} sJD - Start Julian Day.
+ * @param {number} eJD - End Julian Day.
+ * @param {Object} Astro - Astronomical engine.
+ * @param {Object} Utils - AstroUtils (stepFor).
+ * @returns {Array<{jdStart: number, jdEnd: number, sign: number}>}
+ */
+function signSegments(planet, sJD, eJD, Astro, Utils) {
+  let perEngine = signSegmentsCache.get(Astro);
+  if (!perEngine) {
+    perEngine = new Map();
+    signSegmentsCache.set(Astro, perEngine);
+  }
+  const key = `${planet}|${sJD}|${eJD}`;
+  const cached = perEngine.get(key);
+  if (cached) return cached;
+
+  // Use a coarser step for display — max(stepFor, 1) keeps Moon manageable
+  const step = Math.max(Utils.stepFor(planet), 1);
+
+  // Walk the range, collect {jdStart, jdEnd, sign} segments
+  const segments = [];
+  let prevSign = null;
+  let segStart = sJD;
+
+  for (let jd = sJD; jd <= eJD + step; jd += step) {
+    const clampedJD = Math.min(jd, eJD);
+    const T    = (clampedJD - 2451545) / 36525;
+    const lon  = Astro.getLon(planet, T);
+    const sign = Math.floor(Astro.n360(lon) / 30);
+
+    if (prevSign !== null && sign !== prevSign) {
+      // Bisection to refine the crossing
+      let lo = jd - step, hi = clampedJD;
+      for (let iter = 0; iter < 6; iter++) {
+        const mid = (lo + hi) / 2;
+        const Tm  = (mid - 2451545) / 36525;
+        const sm  = Math.floor(Astro.n360(Astro.getLon(planet, Tm)) / 30);
+        if (sm === prevSign) lo = mid; else hi = mid;
+      }
+      const crossJD = (lo + hi) / 2;
+      segments.push({ jdStart: segStart, jdEnd: crossJD, sign: prevSign });
+      segStart = crossJD;
+    }
+    prevSign = sign;
+    if (clampedJD >= eJD) break;
+  }
+  // Final segment
+  if (prevSign !== null) {
+    segments.push({ jdStart: segStart, jdEnd: eJD, sign: prevSign });
+  }
+
+  if (perEngine.size >= SIGN_SEGMENTS_CACHE_MAX) perEngine.clear();
+  perEngine.set(key, segments);
+  return segments;
+}
+
 /**
  * Handles all canvas-based drawing operations.
  * @namespace ChartRenderer
  */
 globalThis.ChartRenderer = {
+  signSegments,
+
   /**
    * Draw decorative bands on the chart.
    * @param {Object} rc - Render context.
@@ -38,8 +111,8 @@ globalThis.ChartRenderer = {
       ctx.lineTo(W - MARGIN_RIGHT, y);
       ctx.stroke();
 
-      ctx.fillStyle = isMajor ? '#3a4a5a' : '#2a3040';
-      ctx.font = (isMajor ? 'bold ' : '') + '12px Inter, system-ui, sans-serif';
+      ctx.fillStyle = isMajor ? '#8a97ad' : '#7a869b';
+      ctx.font = font(12, isMajor);
       ctx.textAlign = 'right';
       ctx.fillText(deg + '°', MARGIN_LEFT - 3, y + 3);
     });
@@ -70,7 +143,7 @@ globalThis.ChartRenderer = {
           : String(yr);
 
       ctx.fillStyle = '#8090a8';
-      ctx.font = '12px Inter, system-ui, sans-serif';
+      ctx.font = font(12);
       ctx.textAlign = 'center';
       ctx.fillText(lbl, x, sBot + 11);
     });
@@ -99,10 +172,11 @@ globalThis.ChartRenderer = {
         ctx.lineTo(W - MARGIN_RIGHT, y);
         ctx.stroke();
 
+        // The line stays faint; its label does not (it was unreadable at 0.5).
         ctx.setLineDash([]);
-        ctx.globalAlpha = 0.5;
+        ctx.globalAlpha = 0.85;
         ctx.fillStyle = a.col;
-        ctx.font = '12px Inter, system-ui, sans-serif';
+        ctx.font = font(12);
         ctx.textAlign = 'left';
         ctx.fillText(a.sym + ' ' + t + '°', MARGIN_LEFT + 2, y - 2);
         ctx.globalAlpha = 1;
@@ -177,7 +251,7 @@ globalThis.ChartRenderer = {
         const lx = xj(last.jd) + 4;
         const ly = Math.max(MARGIN_TOP + 5, Math.min(yd(last.a), MARGIN_TOP + ih - 2));
         ctx.fillStyle = pd.col;
-        ctx.font = '12px Inter, system-ui, sans-serif';
+        ctx.font = font(12);
         ctx.textAlign = 'left';
         ctx.globalAlpha = 0.65;
         const lbl = pd.type === 'tn' ? `${config.SYM[pd.p1]}→${config.SYM[pd.p2]}n` : `${config.SYM[pd.p1]}${config.SYM[pd.p2]}`;
@@ -202,7 +276,7 @@ globalThis.ChartRenderer = {
         const above = c.y - 8 - (c.row * 13);
         const ly = above > MARGIN_TOP ? above : c.y + 14 + (c.row * 13);
         ctx.fillStyle = c.col;
-        ctx.font = '12px Inter, system-ui, sans-serif';
+        ctx.font = font(12);
         ctx.textAlign = 'center';
         ctx.globalAlpha = 0.7;
         ctx.fillText(c.date, c.x, ly);
@@ -219,6 +293,7 @@ globalThis.ChartRenderer = {
    * For T-T pairs: both planets are shown.
    * For T-N pairs: only the transiting planet (p1) is shown.
    * Each row shows colored bands by astrological element with the sign glyph when space allows.
+   * The sign segments themselves come from signSegments(), which is cached.
    *
    * @param {Object} rc - Render context.
    * @param {string[]} planets - Ordered list of unique planet names to display.
@@ -238,42 +313,7 @@ globalThis.ChartRenderer = {
 
     planets.forEach((planet, idx) => {
       const y = tTop + idx * rowH;
-
-      // Use a coarser step for display — max(stepFor, 1) keeps Moon manageable
-      const step = Math.max(Utils.stepFor(planet), 1);
-
-      // ── Segment detection ──────────────────────────────────────────────────
-      // Walk the range, collect {jdStart, jdEnd, sign} segments
-      const segments = [];
-      let prevSign = null;
-      let segStart  = sJD;
-
-      for (let jd = sJD; jd <= eJD + step; jd += step) {
-        const clampedJD = Math.min(jd, eJD);
-        const T    = (clampedJD - 2451545) / 36525;
-        const lon  = Astro.getLon(planet, T);
-        const sign = Math.floor(Astro.n360(lon) / 30);
-
-        if (prevSign !== null && sign !== prevSign) {
-          // Linear interpolation to refine the crossing
-          let lo = jd - step, hi = clampedJD;
-          for (let iter = 0; iter < 6; iter++) {
-            const mid = (lo + hi) / 2;
-            const Tm  = (mid - 2451545) / 36525;
-            const sm  = Math.floor(Astro.n360(Astro.getLon(planet, Tm)) / 30);
-            if (sm === prevSign) lo = mid; else hi = mid;
-          }
-          const crossJD = (lo + hi) / 2;
-          segments.push({ jdStart: segStart, jdEnd: crossJD, sign: prevSign });
-          segStart = crossJD;
-        }
-        prevSign = sign;
-        if (clampedJD >= eJD) break;
-      }
-      // Final segment
-      if (prevSign !== null) {
-        segments.push({ jdStart: segStart, jdEnd: eJD, sign: prevSign });
-      }
+      const segments = signSegments(planet, sJD, eJD, Astro, Utils);
 
       // ── Draw bands ────────────────────────────────────────────────────────
       segments.forEach(seg => {
@@ -297,7 +337,7 @@ globalThis.ChartRenderer = {
         if (w >= 14) {
           ctx.globalAlpha = 0.9;
           ctx.fillStyle = '#d0d8f0';
-          ctx.font = `${rowH <= 14 ? 10 : 11}px system-ui, sans-serif`;
+          ctx.font = font(rowH <= 14 ? 10 : 11);
           ctx.textAlign = 'center';
 
           const label = w >= 28
@@ -318,7 +358,7 @@ globalThis.ChartRenderer = {
 
       // ── Planet label (left margin) ────────────────────────────────────────
       ctx.fillStyle = '#8090a8';
-      ctx.font = '10px Inter, system-ui, sans-serif';
+      ctx.font = font(10);
       ctx.textAlign = 'right';
       ctx.globalAlpha = 1;
       ctx.fillText(config.SYM[planet], MARGIN_LEFT - 5, y + rowH - 3);
@@ -363,13 +403,13 @@ globalThis.ChartRenderer = {
     ctx.beginPath(); ctx.moveTo(MARGIN_LEFT, sMid); ctx.lineTo(W - MARGIN_RIGHT, sMid); ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = '#1e3a2a';
-    ctx.font = '12px Inter, system-ui, sans-serif';
+    ctx.fillStyle = '#8a97ad';
+    ctx.font = font(12);
     ctx.textAlign = 'right';
     ctx.fillText('+', MARGIN_LEFT - 3, sTop + 8);
     ctx.fillText('0', MARGIN_LEFT - 3, sMid + 3);
     ctx.fillText('–', MARGIN_LEFT - 3, sBot - 2);
-    ctx.fillStyle = '#162414';
+    ctx.fillStyle = '#7a869b';
     ctx.fillText('INDEX', MARGIN_LEFT - 3, sTop + 18);
 
     const fillPath = (points, filterFn, color) => {
