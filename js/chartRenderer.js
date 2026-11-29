@@ -178,7 +178,10 @@ globalThis.ChartRenderer = {
         ctx.fillStyle = a.col;
         ctx.font = font(12);
         ctx.textAlign = 'left';
-        ctx.fillText(a.sym + ' ' + t + '°', MARGIN_LEFT + 2, y - 2);
+        // Above the top gridline (180°) the label would run out of the canvas
+        // and get clipped: draw it below the line instead.
+        const labelY = y - 2 < 12 ? y + 12 : y - 2;
+        ctx.fillText(a.sym + ' ' + t + '°', MARGIN_LEFT + 2, labelY);
         ctx.globalAlpha = 1;
       });
     });
