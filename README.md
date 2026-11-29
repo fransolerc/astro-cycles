@@ -18,7 +18,7 @@ Astro-Cycles visualizes the angular separation between planets over time. Detect
 
 - **Transit–Transit (T-T):** Angular separation between any two planets across a date range.
 - **Transit–Natal (T-N):** Transits against a custom birth chart.
-- **Harmonic Index:** Configurable scoring of global tension/harmony based on active aspects and orbs. It is a heuristic with arbitrary weights, not an empirically validated model.
+- **Harmonic Index:** Configurable scoring of global tension/harmony based on active aspects and orbs. It is a heuristic with arbitrary weights, not an empirically validated model. Conjunctions are neutral by default (score 0); click any score in the aspect bar to edit it.
 - **Sign Timeline:** Color-coded band showing which zodiac sign each planet occupies, with element grouping (Fire/Earth/Air/Water).
 - **Planet Positions:** Sign, degree and retrograde status of all ten planets at any date, independent of the active pairs and aspects. Follows the cursor over the chart; click to pin a date.
 - **Interactive Tooltip:** Hover or touch to inspect angles, sign positions, and the harmonic index at any point in time.
@@ -67,7 +67,7 @@ Astro-Cycles visualiza la separación angular entre planetas a lo largo del tiem
 
 - **Tránsitos Planetarios (T-T):** Separación angular entre cualquier par de planetas en un rango de fechas.
 - **Tránsitos Natales (T-N):** Tránsitos sobre una carta natal personalizada.
-- **Índice Armónico:** Puntuación configurable de tensión/armonía global basada en aspectos activos y orbes. Es una heurística con pesos arbitrarios, no un modelo validado empíricamente.
+- **Índice Armónico:** Puntuación configurable de tensión/armonía global basada en aspectos activos y orbes. Es una heurística con pesos arbitrarios, no un modelo validado empíricamente. Las conjunciones son neutras por defecto (puntuación 0); haz click en la puntuación de cualquier aspecto para editarla.
 - **Timeline de Signos:** Banda con código de color mostrando en qué signo se encuentra cada planeta, agrupado por elemento (Fuego/Tierra/Aire/Agua).
 - **Posiciones Planetarias:** Signo, grado y retrogradación de los diez planetas en cualquier fecha, independientes de los pares y aspectos activos. Sigue al cursor sobre el gráfico; un click fija la fecha.
 - **Tooltip Interactivo:** Hover o toque para inspeccionar ángulos, posiciones en signo e índice armónico en cualquier punto temporal.
