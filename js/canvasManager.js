@@ -222,6 +222,7 @@ globalThis.CanvasManager = {
   drawTodayLine(rc, sJD, eJD, sBot) {
     const { ctx, xj } = rc;
     const Config      = globalThis.AstroCfg;
+    const Utils       = globalThis.AstroUtils;
     const todayJD     = (Date.now() / 86400000) + 2440587.5;
 
     if (todayJD >= sJD && todayJD <= eJD) {
@@ -235,8 +236,8 @@ globalThis.CanvasManager = {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = 'rgba(255,255,100,0.35)';
-      ctx.font      = '12px Inter, system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,100,0.7)';
+      ctx.font      = Utils.canvasFont(12);
       ctx.textAlign = 'center';
       ctx.fillText('TODAY', tx, Config.MARGIN_TOP + 8);
     }

@@ -305,23 +305,23 @@
     });
   });
 
-  document.querySelector('.btn-calcular').addEventListener('click', () => {
+  document.getElementById('btn-calc').addEventListener('click', () => {
     Handlers.runCalc(stateManager);
   });
 
-  document.querySelector('.btn2').addEventListener('click', () => {
+  document.getElementById('btn-add-tt').addEventListener('click', () => {
     Handlers.addPairTT(null, null, stateManager);
   });
 
-  document.querySelector('.btn-externos').addEventListener('click', () => {
+  document.getElementById('btn-add-outer').addEventListener('click', () => {
     Handlers.add10Externos(stateManager);
   });
 
-  document.querySelector('.btn3').addEventListener('click', () => {
+  document.getElementById('btn-add-tn').addEventListener('click', () => {
     Handlers.addPairTN(stateManager);
   });
 
-  document.querySelector('.natal-bar .btn3').addEventListener('click', () => {
+  document.getElementById('btn-calc-natal').addEventListener('click', () => {
     Handlers.calcNatal(stateManager);
   });
 
@@ -337,8 +337,22 @@
     drawChart();
   });
 
+  // A resize fires many times per gesture, and on mobile also when the URL bar
+  // shows or hides (height only, which does not change the chart). Redraw at
+  // most once per frame, and only if the chart's width actually changed.
+  const chartWrap = document.getElementById('cwrap');
+  let lastChartWidth = chartWrap ? chartWrap.clientWidth : 0;
+  let resizeFrame = 0;
+
   window.addEventListener('resize', () => {
-    drawChart();
+    if (resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      const width = chartWrap ? chartWrap.clientWidth : 0;
+      if (width === lastChartWidth) return;
+      lastChartWidth = width;
+      drawChart();
+    });
   });
 
   // --- INITIALIZATION ---

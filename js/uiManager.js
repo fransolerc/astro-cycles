@@ -13,7 +13,7 @@ globalThis.UIManager = {
   renderChips: (pairs, config, onRemove, onToggle) => {
     const bar = document.getElementById('pairs-bar');
     if (!bar) return;
-    
+
     bar.innerHTML = `<span class="pairs-title">${config.TEXTS.PAIRS}</span>`;
     pairs.forEach(p => {
       const c = document.createElement('button');
@@ -22,9 +22,9 @@ globalThis.UIManager = {
       c.setAttribute('aria-label', `${config.TEXTS.ARIA_TOGGLE_PAIR}${p.p1}-${p.p2} pair`);
 
       const label = p.type === 'tt'
-        ? `${config.SYM[p.p1]}${p.p1}–${config.SYM[p.p2]}${p.p2}`
-        : `${config.SYM[p.p1]}${p.p1}<span class="chip-tn-label">-T</span>→${config.SYM[p.p2]}${p.p2}<span class="chip-tn-label">-N</span>`;
-      
+          ? `${config.SYM[p.p1]}${p.p1}–${config.SYM[p.p2]}${p.p2}`
+          : `${config.SYM[p.p1]}${p.p1}<span class="chip-tn-label">-T</span>→${config.SYM[p.p2]}${p.p2}<span class="chip-tn-label">-N</span>`;
+
       c.innerHTML = `<div class="dot" style="background:${p.col}"></div><span style="color:${p.col}">${label}</span><span class="rx" aria-label="${config.TEXTS.ARIA_REMOVE_PAIR}">✕</span>`;
 
       c.querySelector('.rx').addEventListener('click', (e) => {
@@ -64,17 +64,17 @@ globalThis.UIManager = {
       const scoreSign = a.score > 0 ? '+' : '';
 
       el.innerHTML =
-        `<div class="ald" style="background:${a.col}"></div>` +
-        `<span style="color:${a.col}">${a.sym} ${a.angle}°</span>` +
-        `<span class="at-score at-score-val ${scoreClass}" title="${config.TEXTS.TITLE_EDIT_SCORE}">${scoreSign}${a.score}</span>`;
+          `<div class="ald" style="background:${a.col}"></div>` +
+          `<span style="color:${a.col}">${a.sym} ${a.angle}°</span>` +
+          `<span class="at-score at-score-val ${scoreClass}" title="${config.TEXTS.TITLE_EDIT_SCORE}">${scoreSign}${a.score}</span>`;
 
       el.addEventListener('click', () => onToggle(a.angle));
 
       const scoreValueEl = el.querySelector('.at-score-val');
       scoreValueEl.addEventListener('click', e => {
         e.stopPropagation();
-        globalThis.UIManager.openScoreInput(a, scoreValueEl, onScoreChange, () => 
-          globalThis.UIManager.renderAspBar(aspEn, config, onToggle, onScoreChange)
+        globalThis.UIManager.openScoreInput(a, scoreValueEl, onScoreChange, () =>
+            globalThis.UIManager.renderAspBar(aspEn, config, onToggle, onScoreChange)
         );
       });
 
@@ -113,6 +113,10 @@ globalThis.UIManager = {
 
   /**
    * Opens an input field to edit an aspect score.
+   * Enter and blur confirm; Escape cancels. The input settles exactly once:
+   * the re-render that follows Escape (or a confirmation) removes the focused
+   * input, and Chrome fires `blur` on removal. Without the guard, Escape would
+   * commit the typed value and Enter could commit twice.
    * @private
    */
   openScoreInput: (aspect, scoreEl, onScoreChange, onCancel) => {
@@ -121,12 +125,16 @@ globalThis.UIManager = {
     inp.className = 'at-score-input';
     inp.value = String(aspect.score);
     inp.min = "-3"; inp.max = "3"; inp.step = "0.1";
-    
+
     scoreEl.replaceWith(inp);
     inp.focus();
     inp.select();
 
+    let settled = false;
+
     const commit = () => {
+      if (settled) return;
+      settled = true;
       const val = Number.parseFloat(inp.value);
       const newScore = Number.isNaN(val) ? aspect.score : Math.max(-3, Math.min(3, Number.parseFloat(val.toFixed(1))));
       onScoreChange(aspect, newScore);
@@ -134,8 +142,11 @@ globalThis.UIManager = {
 
     inp.addEventListener('blur', commit);
     inp.addEventListener('keydown', ev => {
-      if (ev.key === 'Enter') inp.blur();
-      if (ev.key === 'Escape') onCancel();
+      if (ev.key === 'Enter') commit();
+      if (ev.key === 'Escape') {
+        settled = true; // before onCancel: its re-render may fire blur
+        onCancel();
+      }
       ev.stopPropagation();
     });
   },

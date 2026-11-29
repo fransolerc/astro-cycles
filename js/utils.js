@@ -64,6 +64,14 @@ globalThis.AstroUtils = {
   },
 
   /**
+   * CSS font shorthand for canvas text, built on the shared font stack.
+   * @param {number} px - Font size in pixels.
+   * @param {boolean} [bold=false] - Use bold weight.
+   * @returns {string}
+   */
+  canvasFont: (px, bold = false) => `${bold ? 'bold ' : ''}${px}px ${Config.CANVAS_FONT_FAMILY}`,
+
+  /**
    * Smooth an array of data points using a simple moving average.
    * @param {Array<{jd: number, v: number}>} arr - Raw data points.
    * @param {number} windowPoints - Window size for smoothing in number of points.

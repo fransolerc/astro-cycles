@@ -182,3 +182,95 @@ describe('tooltip', () => {
         expect(posDate().textContent).toBe(DEFAULT_DATE);
     });
 });
+
+describe('botones y controles', () => {
+    const click = id => document.getElementById(id).click();
+    const chips = () => document.querySelectorAll('#pairs-bar .chip');
+
+    it('Add 10 Outer completa los diez pares exteriores', async () => {
+        await boot();
+        click('btn-add-outer');
+        expect(chips()).toHaveLength(10); // Júpiter–Saturno ya estaba
+    });
+
+    it('Add Transit-Transit añade el par elegido', async () => {
+        await boot();
+        document.getElementById('np1').value = 'Mars';
+        document.getElementById('np2').value = 'Venus';
+        click('btn-add-tt');
+        expect(chips()).toHaveLength(2);
+    });
+
+    it('Calculate Natal pinta la natal y habilita Add Transit-Natal', async () => {
+        await boot();
+        click('btn-add-tn');
+        expect(document.getElementById('stat').textContent).toContain('First calculate the natal');
+        click('btn-calc-natal');
+        expect(document.querySelectorAll('#natal-tag .natal-item')).toHaveLength(10);
+        click('btn-add-tn');
+        expect(chips()).toHaveLength(2);
+    });
+
+    it('Calculate Cycles recalcula', async () => {
+        await boot();
+        click('btn-calc');
+        expect(document.getElementById('stat').textContent).toBe('CALCULATING...');
+        vi.advanceTimersByTime(10);
+        expect(document.getElementById('stat').textContent).toContain('1 PAIR(S)');
+    });
+
+    it('los sliders actualizan su valor mostrado', async () => {
+        await boot();
+        const orb = document.getElementById('orb-sl');
+        orb.value = '9';
+        orb.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(document.getElementById('orb-v').textContent).toBe('9°');
+        const sm = document.getElementById('sm-sl');
+        sm.value = '12';
+        sm.dispatchEvent(new Event('input', { bubbles: true }));
+        expect(document.getElementById('sm-v').textContent).toBe('12pts');
+    });
+});
+
+describe('resize', () => {
+    const setup = async () => {
+        const frames = [];
+        vi.stubGlobal('requestAnimationFrame', cb => frames.push(cb));
+        await boot();
+        const draw = vi.spyOn(globalThis.CanvasManager, 'drawChart');
+        let width = 700;
+        Object.defineProperty(document.getElementById('cwrap'), 'clientWidth', {
+            configurable: true, get: () => width
+        });
+        return {
+            frames, draw,
+            resize: () => window.dispatchEvent(new Event('resize')),
+            flush: () => frames.splice(0).forEach(f => f()),
+            setWidth: w => { width = w; }
+        };
+    };
+
+    it('varios resize seguidos redibujan una sola vez', async () => {
+        const { frames, draw, resize, flush } = await setup();
+        resize(); resize(); resize();
+        expect(frames).toHaveLength(1);
+        flush();
+        expect(draw).toHaveBeenCalledTimes(1);
+    });
+
+    it('si el ancho no cambia (barra de URL del móvil) no redibuja', async () => {
+        const { draw, resize, flush } = await setup();
+        resize(); flush();
+        expect(draw).toHaveBeenCalledTimes(1);
+        resize(); flush();
+        expect(draw).toHaveBeenCalledTimes(1);
+    });
+
+    it('si el ancho cambia, redibuja', async () => {
+        const { draw, resize, flush, setWidth } = await setup();
+        resize(); flush();
+        setWidth(500);
+        resize(); flush();
+        expect(draw).toHaveBeenCalledTimes(2);
+    });
+});
