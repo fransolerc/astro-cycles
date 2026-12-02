@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "description": "Astronomical cycles calculator and visualizer",
   "type": "module",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/fransolerc/astro-cycles.git" },
+  "homepage": "https://fransolerc.github.io/astro-cycles",
+  "keywords": ["astrology", "ephemeris", "planetary-transits", "synodic-cycle", "canvas"],
+  "author": "Francisco José Soler Conchello",
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
