@@ -32,7 +32,7 @@ describe('EventHandlers.calcNatal', () => {
         EventHandlers.calcNatal(sm);
         const first = document.querySelector('.natal-item');
         expect(first.querySelector('.natal-sym').textContent).toBe('☉');
-        expect(first.querySelector('.natal-pos').textContent).toBe('♑10°');
+        expect(first.querySelector('.natal-pos').textContent).toBe(`${AstroCfg.SIGNS[9]}10°`);
     });
 
     describe('validación', () => {

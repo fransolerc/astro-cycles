@@ -26,7 +26,7 @@ describe('UIManager.renderPositions', () => {
         UIManager.renderPositions(items, '01/10/2026', false, AstroCfg);
         const first = document.querySelector('.pos-item');
         expect(first.querySelector('.pos-sym').textContent).toBe('☉');
-        expect(first.querySelector('.pos-sign').textContent).toBe('♈');
+        expect(first.querySelector('.pos-sign').textContent).toBe(AstroCfg.SIGNS[0]);
         expect(first.querySelector('.pos-deg').textContent).toBe('15°');
     });
 
