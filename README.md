@@ -1,6 +1,9 @@
 # 🌌 Astro-Cycles
 
-🔭 **[Live Demo](https://fransolerc.github.io/astro-cycles)** · Astronomical cycle calculator and visualizer · JPL Keplerian elements (1800–2050)
+[![tests](https://github.com/fransolerc/astro-cycles/actions/workflows/test.yml/badge.svg)](https://github.com/fransolerc/astro-cycles/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+🔭 **[Live Demo](https://fransolerc.github.io/astro-cycles)** · Planetary cycle and transit visualizer · JPL Keplerian elements (1800–2050)
 
 ![Astro-Cycles — Jupiter-Saturn cycle 2026-2030 with sign timeline and harmonic index](assets/demo.png)
 
@@ -57,6 +60,10 @@ open index.html
 
 Or use the **[Live Demo](https://fransolerc.github.io/astro-cycles)** directly.
 
+### 📄 License
+
+MIT — see [LICENSE](LICENSE).
+
 ---
 
 ## 🇪🇸 Español
@@ -105,3 +112,7 @@ open index.html
 ```
 
 O usa la **[Demo en Vivo](https://fransolerc.github.io/astro-cycles)** directamente.
+
+### 📄 Licencia
+
+MIT — ver [LICENSE](LICENSE).
