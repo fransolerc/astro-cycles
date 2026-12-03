@@ -5,7 +5,7 @@
 
 🔭 **[Live Demo](https://fransolerc.github.io/astro-cycles)** · Planetary cycle and transit visualizer · JPL Keplerian elements (1800–2050)
 
-![Astro-Cycles — Jupiter-Saturn cycle 2026-2030 with sign timeline and harmonic index](assets/demo.png)
+![Astro-Cycles demo: hover to inspect, click to pin a date, add the five outer-planet pairs](assets/demo.gif)
 
 ---
 
