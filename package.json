@@ -14,8 +14,8 @@
     "coverage": "vitest run --coverage"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "^1.6.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^22.0.0",
-    "vitest": "^1.0.0"
+    "vitest": "^5.1.2"
   }
 }
